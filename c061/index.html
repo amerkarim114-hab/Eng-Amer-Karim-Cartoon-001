@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>مدار صغير — Eng Amer Karim · AK125</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#0b1020;color:#26324a;font-family:"Segoe UI",Tahoma,system-ui,sans-serif;overflow:hidden}
+#app{height:100%;display:flex;flex-direction:column}
+header{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;background:#fff;border-bottom:3px solid #8ab4ff;flex:0 0 auto}
+header .name{font-weight:900;color:#ff7aa2;font-size:15px}
+header .title{font-size:14px;font-weight:800}
+#stage{position:relative;flex:1 1 auto;min-height:0}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:absolute;inset:0;pointer-events:none;padding:8px 12px;display:flex;justify-content:space-between;font-size:14px;font-weight:900;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.4)}
+#hud .box{background:rgba(11,16,32,.6);border-radius:12px;padding:4px 10px}
+#overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(255,255,255,.95);text-align:center;padding:18px}
+#overlay.hide{display:none}
+#overlay h1{font-size:24px;color:#ff7aa2}
+#overlay p{font-size:15px;color:#26324a;line-height:1.8;max-width:560px;font-weight:600}
+.btn{cursor:pointer;border:0;border-radius:16px;padding:12px 30px;font-size:17px;font-weight:900;font-family:inherit;color:#26324a;background:linear-gradient(180deg,#8ab4ff,#5b8cff);box-shadow:0 6px 0 #3d6bd6}
+.btn:active{transform:translateY(3px);box-shadow:0 3px 0 #3d6bd6}
+#pad{position:absolute;inset:auto 0 0 0;display:flex;justify-content:space-between;align-items:flex-end;padding:10px 12px 16px;pointer-events:none}
+.key{width:88px;height:88px;border-radius:50%;background:rgba(255,255,255,.9);border:3px solid #26324a;color:#26324a;font-size:16px;font-weight:900;display:flex;align-items:center;justify-content:center;pointer-events:auto;user-select:none;font-family:inherit}
+.key:active{background:#8ab4ff}
+#hint{color:#9fb0d0;font-size:12px;padding-bottom:8px}
+footer{flex:0 0 auto;padding:5px 12px;font-size:11px;color:#fff;text-align:center;background:#26324a}
+</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Eng Amer Karim","identifier":"AK125","url":"https://eng-amer-karim.vercel.app/","sameAs":["https://github.com/amerkarim114-hab","https://www.youtube.com/@Elfolazy","https://www.instagram.com/amer_karim181","https://cv-amer.vercel.app/"]}</script></head>
+<body>
+<div id="app">
+  <header><span class="name">Eng Amer Karim · AK125</span><span class="title">مدار صغير</span></header>
+  <div id="stage">
+    <canvas id="c"></canvas>
+    <div id="hud"><div class="box" id="hudL">♥♥♥</div><div class="box" id="hudR">0</div></div>
+    <div id="pad"><div id="hint">اسحب على الشاشة للطيران</div><div class="key" id="fireBtn">اطلق</div></div>
+    <div id="overlay">
+      <h1>مدار صغير</h1>
+      <p id="ovText">نونو طاير في الفضاء. اجمع الطاقة والنجوم وابعد عن صخور العم شوشو.</p>
+      <button class="btn" id="ovBtn">انطلق</button>
+      <p style="font-size:12px;color:#7b88a1">كيبورد: الأسهم للطيران · مسافة للإطلاق · R إعادة</p>
+    </div>
+  </div>
+  <footer>تصميم وتطوير: Eng Amer Karim · لعبة أصلية · AK125</footer>
+</div>
+<script>
+(function(){
+"use strict";
+const CFG={"title": "مدار صغير", "seed": 3220, "pal": {"sky1": "#7fd4ff", "sky2": "#c9f0ff", "ground": "#ffd166", "accent": "#ff7aa2", "hero": "#4ecdc4", "foe": "#ff6b6b", "ink": "#26324a"}, "good": [{"g": "⭐", "n": "⭐"}, {"g": "💎", "n": "💎"}, {"g": "🛰️", "n": "🛰️"}, {"g": "🌠", "n": "🌠"}], "bad": [{"g": "☄️", "n": "☄️"}, {"g": "🪨", "n": "🪨"}, {"g": "⚡", "n": "⚡"}]};
+const cvs=document.getElementById('c'),ctx=cvs.getContext('2d');
+let W=960,H=540,DPR=Math.min(2,window.devicePixelRatio||1);
+function resize(){const r=cvs.parentElement.getBoundingClientRect();W=Math.max(320,r.width);H=Math.max(240,r.height);cvs.width=W*DPR;cvs.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);}
+addEventListener('resize',resize);
+let AC=null;function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}return AC;}
+function beep(f,d,t,v,slide){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=t||'square';o.frequency.value=f;
+  if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(60,f*0.4),a.currentTime+d);
+  g.gain.value=v||0.045;o.connect(g);g.connect(a.destination);const n=a.currentTime;o.start(n);g.gain.exponentialRampToValueAtTime(0.0001,n+d);o.stop(n+d+0.02);}
+const SFX={shot:()=>beep(900,0.07,'square',0.03,true),boom:()=>beep(110,0.22,'sawtooth',0.06,true),hit:()=>beep(160,0.2,'square',0.06,true),
+ win:()=>{[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,0.16,'triangle',0.06),i*110));},
+ lose:()=>{[400,320,240,170].forEach((f,i)=>setTimeout(()=>beep(f,0.2,'sawtooth',0.06),i*130));}};
+function rng(s){let x=s>>>0;return function(){x=(x*1664525+1013904223)>>>0;return x/4294967296;};}
+
+const G={state:'menu',score:0,hp:3,wave:0,t:0};
+let ship,rocks=[],bullets=[],parts=[],stars=[],R=null;
+const keys={};
+addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();if(e.code==='KeyR'&&G.state==='play')reset();});
+addEventListener('keyup',e=>{keys[e.code]=false;});
+let dragId=null,from=null,tdir={x:0,y:0},firing=false;
+cvs.addEventListener('pointerdown',e=>{dragId=e.pointerId;from={x:e.clientX,y:e.clientY};});
+cvs.addEventListener('pointermove',e=>{if(dragId!==e.pointerId||!from)return;const dx=e.clientX-from.x,dy=e.clientY-from.y;const m=Math.hypot(dx,dy)||1;const k=Math.min(1,m/60);tdir={x:dx/m*k,y:dy/m*k};});
+function endDrag(e){if(dragId===e.pointerId){dragId=null;from=null;tdir={x:0,y:0};}}
+cvs.addEventListener('pointerup',endDrag);cvs.addEventListener('pointercancel',endDrag);
+const fb=document.getElementById('fireBtn');
+fb.addEventListener('pointerdown',e=>{e.preventDefault();firing=true;});
+fb.addEventListener('pointerup',e=>{e.preventDefault();firing=false;});
+fb.addEventListener('pointerleave',()=>{firing=false;});
+
+function initStars(){stars=[];for(let i=0;i<120;i++)stars.push({x:Math.random(),y:Math.random(),z:Math.random()*0.8+0.2});}
+function reset(){
+  G.score=0;G.hp=3;G.wave=0;G.t=0;rocks=[];bullets=[];parts=[];R=rng(CFG.seed);
+  ship={x:W*0.28,y:H*0.5,vx:0,vy:0,ang:0,th:0};initStars();nextWave();
+  G.state='play';document.getElementById('overlay').classList.add('hide');upd();
+}
+function upd(){document.getElementById('hudL').textContent='♥'.repeat(Math.max(0,G.hp))+'♡'.repeat(Math.max(0,3-G.hp));
+  document.getElementById('hudR').textContent='الموجة '+Math.min(3,G.wave)+' · '+G.score;}
+function show(t,x,b){document.querySelector('#overlay h1').textContent=t;document.getElementById('ovText').textContent=x;document.getElementById('ovBtn').textContent=b;document.getElementById('overlay').classList.remove('hide');}
+document.getElementById('ovBtn').onclick=()=>{ac();reset();};
+function nextWave(){
+  G.wave++;
+  const n=[4,6,8][Math.min(2,G.wave-1)];
+  for(let i=0;i<n;i++){
+    const edge=(R()*4)|0;let x,y;
+    if(edge===0){x=W+40;y=R()*H;}else if(edge===1){x=-40;y=R()*H;}else if(edge===2){x=R()*W;y=-40;}else{x=R()*W;y=H+40;}
+    const r=14+R()*20,ang=Math.atan2(H/2-y,W/2-x)+(R()-0.5)*0.9,sp=0.45+G.wave*0.2+R()*0.3;
+    const verts=[];const vc=6+((R()*4)|0);for(let k=0;k<vc;k++)verts.push(0.72+R()*0.5);
+    rocks.push({x,y,r,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp,hp:Math.ceil(r/12),verts,rot:R()*6,spin:(R()-0.5)*0.05});
+  }
+  upd();
+}
+function boom(x,y,n,c){for(let i=0;i<n;i++){const a=Math.random()*6.28,s=Math.random()*3;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:24+Math.random()*16,c:c||CFG.pal.accent});}}
+function update(dt){
+  G.t+=dt*60;
+  let ax=0,ay=0;
+  if(keys.ArrowLeft||keys.KeyA)ax-=1;if(keys.ArrowRight||keys.KeyD)ax+=1;
+  if(keys.ArrowUp||keys.KeyW)ay-=1;if(keys.ArrowDown||keys.KeyS)ay+=1;
+  ax+=tdir.x;ay+=tdir.y;const m=Math.hypot(ax,ay);if(m>1){ax/=m;ay/=m;}
+  ship.vx+=ax*0.22;ship.vy+=ay*0.22;ship.vx*=0.985;ship.vy*=0.985;
+  const sp=Math.hypot(ship.vx,ship.vy);if(sp>5.2){ship.vx=ship.vx/sp*5.2;ship.vy=ship.vy/sp*5.2;}
+  ship.x+=ship.vx;ship.y+=ship.vy;
+  ship.x=Math.max(18,Math.min(W-18,ship.x));ship.y=Math.max(18,Math.min(H-18,ship.y));
+  if(sp>0.2)ship.ang=Math.atan2(ship.vy,ship.vx);
+  ship.th=m>0.1?1:0;
+  if((keys.Space||firing)&&Math.floor(G.t)%9===0){
+    bullets.push({x:ship.x+Math.cos(ship.ang)*16,y:ship.y+Math.sin(ship.ang)*16,vx:Math.cos(ship.ang)*9,vy:Math.sin(ship.ang)*9,life:70});SFX.shot();
+  }
+  for(const b of bullets){b.x+=b.vx;b.y+=b.vy;b.life--;}
+  bullets=bullets.filter(b=>b.life>0&&b.x>-20&&b.x<W+20&&b.y>-20&&b.y<H+20);
+  for(const r of rocks){r.x+=r.vx;r.y+=r.vy;r.rot+=r.spin;}
+  rocks=rocks.filter(r=>r.x>-140&&r.x<W+140&&r.y>-140&&r.y<H+140);
+  for(const b of bullets)for(const r of rocks){
+    if(r.hp<=0)continue;
+    if(Math.hypot(b.x-r.x,b.y-r.y)<r.r){r.hp--;b.life=0;if(r.hp<=0){G.score+=Math.round(r.r);boom(r.x,r.y,14);SFX.boom();upd();}break;}
+  }
+  bullets=bullets.filter(b=>b.life>0);
+  rocks=rocks.filter(r=>r.hp>0);
+  for(const r of rocks){
+    if(Math.hypot(ship.x-r.x,ship.y-r.y)<r.r+13){
+      r.hp=0;G.hp--;SFX.hit();boom(r.x,r.y,14,CFG.pal.foe);upd();
+      if(G.hp<=0){G.state='lose';SFX.lose();return show('خسرت','تحطمت بعد '+G.score+' نقطة. جرّب تاني!','حاول تاني');}
+    }
+  }
+  rocks=rocks.filter(r=>r.hp>0);
+  if(rocks.length===0&&G.state==='play'){
+    if(G.wave<3)nextWave();
+    else {G.state='win';SFX.win();show('كسبت! 🚀','خلصت الـ3 موجات بالنقاط '+G.score+'.','العب تاني');}
+  }
+  for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vx*=0.97;p.vy*=0.97;p.life--;}
+  parts=parts.filter(p=>p.life>0);
+}
+function draw(){
+  const p=CFG.pal;
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,p.sky1);g.addColorStop(1,p.ink);
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  for(const s of stars){const px=((s.x*W-ship.x*0.06*s.z)%W+W)%W,py=((s.y*H-ship.y*0.06*s.z)%H+H)%H;
+    ctx.fillStyle='rgba(255,255,255,'+(0.25+s.z*0.6)+')';ctx.fillRect(px,py,s.z*2,s.z*2);}
+  for(const r of rocks){
+    ctx.save();ctx.translate(r.x,r.y);ctx.rotate(r.rot);ctx.beginPath();
+    for(let i=0;i<r.verts.length;i++){const a=i/r.verts.length*6.283,rr=r.r*r.verts[i];const x=Math.cos(a)*rr,y=Math.sin(a)*rr;i?ctx.lineTo(x,y):ctx.moveTo(x,y);}
+    ctx.closePath();ctx.fillStyle=p.ground;ctx.fill();ctx.strokeStyle=p.ink;ctx.lineWidth=2;ctx.stroke();ctx.restore();
+  }
+  for(const b of bullets){ctx.strokeStyle=p.accent;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x-b.vx*1.6,b.y-b.vy*1.6);ctx.stroke();}
+  ctx.save();ctx.translate(ship.x,ship.y);ctx.rotate(ship.ang);
+  if(ship.th){ctx.fillStyle='rgba(255,200,120,.8)';ctx.beginPath();ctx.moveTo(-14,-5);ctx.lineTo(-26-Math.random()*8,0);ctx.lineTo(-14,5);ctx.closePath();ctx.fill();}
+  ctx.fillStyle=p.hero;ctx.beginPath();ctx.moveTo(18,0);ctx.lineTo(-12,-11);ctx.lineTo(-6,0);ctx.lineTo(-12,11);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(4,0,4,0,7);ctx.fill();ctx.restore();
+  for(const q of parts){ctx.globalAlpha=Math.max(0,q.life/40);ctx.fillStyle=q.c;ctx.beginPath();ctx.arc(q.x,q.y,3,0,7);ctx.fill();}
+  ctx.globalAlpha=1;
+}
+let last=performance.now();
+function loop(now){const dt=Math.min(0.05,(now-last)/1000);last=now;if(G.state==='play')update(dt);
+  if(G.state==='menu'){ctx.fillStyle='#0b1020';ctx.fillRect(0,0,W,H);}else draw();requestAnimationFrame(loop);}
+resize();ship={x:W*0.3,y:H*0.5,vx:0,vy:0,ang:0,th:0};initStars();requestAnimationFrame(loop);
+window.GAME={get state(){return G.state;},get score(){return G.score;},get hp(){return G.hp;},get wave(){return G.wave;},
+ get rocks(){return rocks.length;},start:reset};
+})();
+</script>
+<p style="font-size:12.5px;color:#6b7a90;margin-top:6px">عن عامر كريم: طالب في ثانوية عامة 2027 وبيبني مشاريع برمجة ومواقع وألعاب باسمه. كل حاجة هنا من تصميمه وتنفيذه.</p></body>
+</html>
